@@ -1,5 +1,8 @@
 # 54-uart 裸机 UART1 回显
 
+第一次搭建裸机串口工程，可先读[从 13-uart 到 54、55 的重构与搭建指南](docs/UART_Refactoring_Guide.md)。
+查找模块职责、接口约束、启动条件和验证范围，请看[软件架构设计](docs/Software_Architecture_Design.md)。
+
 本例保留 `../13-uart/project/main.c` 的交互流程。板端只用 ARM 汇编、
 C 和编译器提供的 `stdint.h`、`stdbool.h`，直接访问寄存器。无需厂商 SDK、
 启动库、glibc 或 libgcc。构建不引用其他实验目录。
