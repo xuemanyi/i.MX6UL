@@ -1,3 +1,6 @@
+STARTUP_STAGE := 9
+LDSCRIPT := obj/imx6ul.lds
+
 TARGET ?= uart
 
 TOOLCHAIN_DIR := /usr/local/arm/gcc-linaro-4.9.4-2017.01-x86_64_arm-linux-gnueabihf
@@ -10,31 +13,27 @@ OBJDUMP := $(CROSS_COMPILE)objdump
 
 LIBPATH := -L$(TOOLCHAIN_DIR)/lib/gcc/arm-linux-gnueabihf/4.9.4 -lgcc
 
-INCDIRS := imx6ul \
-	bsp/clk \
-	bsp/led \
-	bsp/delay \
-	bsp/beep \
-	bsp/gpio \
-	bsp/key \
-	bsp/exit \
-	bsp/int \
-	bsp/epittimer \
-	bsp/keyfilter \
-	bsp/uart
+INCDIRS := ../common/soc/cc05 ../common/soc/sdk ../common/soc/irq \
+	../common/bsp/clk/extended \
+	../common/bsp/led \
+	../common/bsp/delay/extended \
+	../common/bsp/beep \
+	../common/bsp/gpio/extended \
+	../common/bsp/key \
+	../common/bsp/exit \
+	../common/bsp/int \
+	../common/bsp/uart
 
-SRCDIRS := project \
-	bsp/clk \
-	bsp/led \
-	bsp/delay \
-	bsp/beep \
-	bsp/gpio \
-	bsp/key \
-	bsp/exit \
-	bsp/int \
-	bsp/epittimer \
-	bsp/keyfilter \
-	bsp/uart
+SRCDIRS := project ../common/startup \
+	../common/bsp/clk/extended \
+	../common/bsp/led \
+	../common/bsp/delay/extended \
+	../common/bsp/beep \
+	../common/bsp/gpio/extended \
+	../common/bsp/key \
+	../common/bsp/exit \
+	../common/bsp/int \
+	../common/bsp/uart
 
 INCLUDE := $(patsubst %, -I%, $(INCDIRS))
 
@@ -52,16 +51,25 @@ VPATH := $(SRCDIRS)
 
 .PHONY: clean
 
-$(TARGET).bin : $(OBJS)
-	$(LD) -Timx6ul.lds -o $(TARGET).elf $^ $(LIBPATH)
+$(TARGET).bin : $(OBJS) $(LDSCRIPT)
+	$(LD) -T$(LDSCRIPT) -o $(TARGET).elf $(OBJS) $(LIBPATH)
 	$(OBJCOPY) -O binary -S $(TARGET).elf $@
 	$(OBJDUMP) -D -m arm $(TARGET).elf > $(TARGET).dis
 
 $(SOBJS) : obj/%.o : %.S
+	@mkdir -p obj
 	$(CC) -Wall -nostdlib -fno-builtin -c -O2 $(INCLUDE) -o $@ $<
 
 $(COBJS) : obj/%.o : %.c
+	@mkdir -p obj
 	$(CC) -Wall -nostdlib -fno-builtin -c -O2 $(INCLUDE) -o $@ $<
 
 clean:
-	rm -rf $(TARGET).elf $(TARGET).dis $(TARGET).bin $(COBJS) $(SOBJS)
+	rm -rf $(LDSCRIPT) $(TARGET).elf $(TARGET).dis $(TARGET).bin $(COBJS) $(SOBJS)
+
+obj/start.o: CC += -DSTARTUP_STAGE=$(STARTUP_STAGE)
+$(OBJS): Makefile
+
+$(LDSCRIPT): ../common/ld/imx6ul.lds Makefile
+	@mkdir -p $(@D)
+	$(CC) -E -P -x c -DSTARTUP_STAGE=$(STARTUP_STAGE) $< -o $@

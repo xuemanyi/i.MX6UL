@@ -1,3 +1,6 @@
+STARTUP_STAGE := 5
+LDSCRIPT := obj/imx6ul.lds
+
 # Bare-metal BSP Makefile for i.MX6UL
 #
 # This Makefile:
@@ -19,18 +22,18 @@ OBJCOPY := $(CROSS_COMPILE)objcopy
 OBJDUMP := $(CROSS_COMPILE)objdump
 
 # Include directories (converted to -I flags)
-INCDIRS := imx6ul \
-           bsp/clk \
-           bsp/led \
-           bsp/delay \
-		   bsp/beep
+INCDIRS := ../common/soc/cc05 ../common/soc/sdk ../common/soc/basic \
+           ../common/bsp/clk/basic \
+           ../common/bsp/led \
+           ../common/bsp/delay/basic \
+		   ../common/bsp/beep
 
 # Source directories
-SRCDIRS := project \
-           bsp/clk \
-           bsp/led \
-           bsp/delay \
-		   bsp/beep
+SRCDIRS := project ../common/startup \
+           ../common/bsp/clk/basic \
+           ../common/bsp/led \
+           ../common/bsp/delay/basic \
+		   ../common/bsp/beep
 
 # Object output directory
 OBJDIR := obj
@@ -57,7 +60,7 @@ CFLAGS  := -Wall -O2 -nostdlib -ffreestanding $(INCLUDE)
 ASFLAGS := $(CFLAGS)
 
 # Linker flags (use custom linker script)
-LDFLAGS := -Timx6ul.lds
+LDFLAGS := -T$(LDSCRIPT)
 
 .PHONY: all clean
 
@@ -65,10 +68,10 @@ LDFLAGS := -Timx6ul.lds
 all: $(TARGET).bin
 
 # Link objects -> ELF -> BIN -> DIS
-$(TARGET).bin: $(OBJS)
+$(TARGET).bin: $(OBJS) $(LDSCRIPT)
 	@echo "Linking objects:"
 	@echo $(OBJS)
-	$(LD) $(LDFLAGS) -o $(TARGET).elf $^
+	$(LD) $(LDFLAGS) -o $(TARGET).elf $(OBJS)
 	$(OBJCOPY) -O binary -S $(TARGET).elf $@
 	$(OBJDUMP) -D -m arm $(TARGET).elf > $(TARGET).dis
 
@@ -86,4 +89,11 @@ $(OBJDIR):
 
 # Clean all build artifacts
 clean:
-	rm -rf $(OBJDIR) $(TARGET).elf $(TARGET).dis $(TARGET).bin
+	rm -rf $(LDSCRIPT) $(OBJDIR) $(TARGET).elf $(TARGET).dis $(TARGET).bin
+
+obj/start.o: CC += -DSTARTUP_STAGE=$(STARTUP_STAGE)
+$(OBJS): Makefile
+
+$(LDSCRIPT): ../common/ld/imx6ul.lds Makefile
+	@mkdir -p $(@D)
+	$(CC) -E -P -x c -DSTARTUP_STAGE=$(STARTUP_STAGE) $< -o $@
