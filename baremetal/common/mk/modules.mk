@@ -16,9 +16,6 @@ endif
 module_sources = $(or $(wildcard $(COMMON)/$(1)/*.c),$(error No C sources in $(1)))
 BSPDIRS := $(addprefix bsp/,$(MODULES))
 BSP_C := $(foreach dir,$(BSPDIRS),$(call module_sources,$(dir)))
-ifneq ($(words $(BSP_C)),$(words $(sort $(notdir $(BSP_C)))))
-$(error Duplicate BSP source or conflicting module versions)
-endif
 
 ifeq ($(USE_STDIO),yes)
 INCDIRS += stdio/include
@@ -40,7 +37,11 @@ START_OBJ := start.o
 MAIN_OBJ := main.o
 else
 START_OBJ := obj/start.o
-MAIN_OBJ := obj/project/main.o
+MAIN_OBJ := obj/main.o
 endif
-COMMON_OBJS := $(patsubst $(COMMON)/%.c,obj/%.o,$(STDIO_C) $(BSP_C))
+COMMON_C := $(STDIO_C) $(BSP_C)
+COMMON_OBJS := $(addprefix obj/,$(notdir $(COMMON_C:.c=.o)))
 OBJS := $(START_OBJ) $(STDIO_ASM) $(MAIN_OBJ) $(COMMON_OBJS)
+ifneq ($(words $(OBJS)),$(words $(sort $(OBJS))))
+$(error Duplicate object name or conflicting module versions)
+endif

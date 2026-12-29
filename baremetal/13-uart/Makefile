@@ -1,5 +1,4 @@
 TARGET ?= uart
-MAIN_SRC := project/main.c
 STARTUP_STAGE := 9
 TOOLCHAIN := linaro
 

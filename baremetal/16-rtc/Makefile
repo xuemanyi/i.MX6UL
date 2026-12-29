@@ -1,5 +1,4 @@
 TARGET ?= rtc
-MAIN_SRC := project/main.c
 STARTUP_STAGE := 9
 TOOLCHAIN := linaro
 ARCH_FLAGS := -marm -march=armv7-a

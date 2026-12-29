@@ -2,13 +2,13 @@
 
 ## 1. 使用方式与边界
 
-在 `baremetal/` 下共用一个 `common/`，保留 17 个实验原有目录名、入口和独立构建命令。05～20 各自只需维护 `project/main.c` 和薄 Makefile。04 保留根目录的 `main.c` 和 Makefile。04～20 共用一份 `common/startup/start.S` 和一份 `common/ld/imx6ul.lds`，通过注释标明各实验阶段的增量。原有教学文档和下载工具暂留原位。此后复制单个实验到其他位置时，需要一起带上同级的 `common/`。
+在 `baremetal/` 下共用一个 `common/`，保留 17 个实验原有目录名、入口和独立构建命令。每个实验的 `main.c`、Makefile 和教学文档直接放在实验根目录。04～20 共用一份 `common/startup/start.S` 和一份 `common/ld/imx6ul.lds`，通过注释标明各实验阶段的增量。下载工具保留原位。此后复制单个实验到其他位置时，需要一起带上同级的 `common/`。
 
 以仓库 `b3ad71b98` 对应的实验文件为基线，按用途和文件原始字节分组。仅统计 `.c`、`.h`、`.S`、`.lds`，共 632 份。方案保留 78 份公共文件和 17 份实验私有文件，合计 95 份，比原来少 537 份。17 个 `main.c` 都不同。共享范围按实验实际需要确定，不能让所有实验都编译 20 的全套驱动。
 
 已整合这两份公共文件，添加中文分阶段注释和编译条件。其余源码及头文件仅移动或去重，保留原始字节、换行符、文件名、API 和初始化顺序。范围不含 00～03、25 和 51 以后的实验。
 
-从 `baremetal/` 运行以下命令。清理仅删除当前配置对应的生成物，迁移前遗留的扁平 obj 文件不会参与新链接。切换工具链或通过命令行更改编译选项前应先使用原配置执行 clean。
+从 `baremetal/` 运行以下命令。清理仅删除当前配置对应的生成物，旧版多层 obj 子目录中的文件不会参与新链接。切换工具链或通过命令行更改编译选项前应先使用原配置执行 clean。
 
 ```bash
 make -C 04-led-sdk -j4
@@ -43,8 +43,7 @@ common/
 │   ├── led/ beep/ key/ int/ exit/ epit-timer/ key-filter/ uart/
 │   └── rtc/ i2c/ ap3216c/ spi/ icm20608/ touchscreen/ backlight/
 └── stdio/{include,lib}/
-04-led-sdk/                      main.c 和构建入口
-05-led-bsp/ … 20-pwm-backlight/  各自保留 project/main.c 和构建入口
+04-led-sdk/ … 20-pwm-backlight/  各自保留 main.c 和构建入口
 ```
 
 除启动和链接文件外，每组取最早使用该版本的实验作为来源，复制前对照其余副本逐字节检查。下表以外的 BSP 子目录沿用原名，放到 `common/bsp/<原模块名>/`。仅 20 使用的 backlight 也归入 BSP，方便以后实验复用，仅 20 选入。14～20 的 stdio 共 17 个文件，整棵目录共享。
@@ -60,7 +59,7 @@ common/
 | bsp/delay | 05～11 basic，12～20 extended | 12-high-precision-delay/bsp/delay/bsp_delay.c 使用 GPT1，增加 delay_init、delayus、delayms |
 | bsp/lcd | 15 选 inc15，16～20 选 inc16 | 两个头文件各差一空行，仍保留原字节。两个版本都移出 .c 所在目录，避免本地头遮蔽 -I |
 
-不要把 `imxdownload` 当作编译输入。05 与 06～20 的可执行文件内容不同，合并可能影响原下载命令。保留现有工具，排除 `obj/`、`*.elf`、`*.bin`、`*.dis`、`load.imx` 等产物。已有 Markdown 原位保留，教学文档里的原始路径仅代表迁移前布局，查找当前文件请使用上表。
+不要把 `imxdownload` 当作编译输入。05 与 06～20 的可执行文件内容不同，合并可能影响原下载命令。保留现有工具，排除 `obj/`、`*.elf`、`*.bin`、`*.dis`、`load.imx` 等产物。教学文档随对应实验入口放在同一层，教学文档里的原始路径仅代表迁移前布局，查找当前文件请使用上表。
 
 ### 2.1 单份启动汇编和链接脚本
 
@@ -133,8 +132,8 @@ $(LDSCRIPT): ../common/ld/imx6ul.lds Makefile
 ### 第一步，迁移路径并统一启动与链接
 
 1. 在干净的独立副本生成基线。建立源路径、目标路径和 SHA-256 清单，除第 2.1 节外，同一目标有不同内容时停止合并。保留所有独立版本，特别注意已有 CRLF 文件。
-2. 按第 2 节建立 common。按第 2.1 节配置启动阶段和生成脚本。04 增加 `-I../common/soc/cc04 -I../common/soc/sdk`，显式从 `../common/startup/start.S` 生成本地 `start.o`。05～20 保留本地 project，加入 `../common/startup`。原有 VPATH 和对象顺序暂时保留。移出本地旧副本后再测试，避免旧文件遮蔽。
-3. 例如 12 的头文件路径依次为 `soc/cc05 soc/sdk soc/irq` 和选定 BSP 目录。源目录依次为本地 project、公共 startup（阶段 9）、公共 BSP。BSP 顺序为 `clk/extended led delay/extended beep gpio/extended key int exit epit-timer key-filter`。公共路径都从 `../common/` 起算，BSP 再加 `bsp/`。
+2. 按第 2 节建立 common。按第 2.1 节配置启动阶段和生成脚本。04 增加 `-I../common/soc/cc04 -I../common/soc/sdk`，显式从 `../common/startup/start.S` 生成本地 `start.o`。05～20 从本地 main.c 编译入口，加入 `../common/startup`。原有 VPATH 和对象顺序暂时保留。移出本地旧副本后再测试，避免旧文件遮蔽。
+3. 例如 12 的头文件路径依次为 `soc/cc05 soc/sdk soc/irq` 和选定 BSP 目录。编译输入包括本地 main.c、公共 startup（阶段 9）、公共 BSP。BSP 顺序为 `clk/extended led delay/extended beep gpio/extended key int exit epit-timer key-filter`。公共路径都从 `../common/` 起算，BSP 再加 `bsp/`。
 4. 14 起将 stdio/include 插在 SoC 和 BSP 头之间，stdio/lib 放在启动目录与 BSP 之间。15 起 LCD 的源文件来自 lcd 根目录，头文件路径另加选定的 inc15 或 inc16。先验证全部镜像，再单独提交路径迁移。
 
 ### 第二步，提取公共 Make 规则
@@ -147,11 +146,13 @@ $(LDSCRIPT): ../common/ld/imx6ul.lds Makefile
 | modules.mk | 根据显式清单生成有序的源文件和 -I 参数。一个模块只允许选一个版本，缺失路径立即报错。禁止递归扫描整个 common |
 | rules.mk | 先列 .S，再列 .c，保持组内顺序，14 起前几个对象为 start.o、lib1funcs.o、main.o。保留原默认目标、04 的 NAME、其他实验的 TARGET、clean 及产物路径 |
 
-05～20 使用显式源路径代替 `notdir + VPATH`。例如 `../common/bsp/clk/extended/bsp_clk.c` 对应本实验 `obj/bsp/clk/extended/bsp_clk.o`。去掉公共路径前缀再拼接 obj，防止 `obj/../common` 逃出输出目录。编译前执行 `mkdir -p $(@D)`，禁止在 common 中写入对象。用 `-MMD -MP` 和 `-include` 跟踪头文件，规则及实验配置变化触发重编，链接脚本变化触发重链。链接命令显式传对象列表，避免把脚本通过 `$^` 再传一次。clean 只处理本实验生成物。汇编对象保留原路径（05 起的 `obj/start.o` 和 14 起的 `obj/lib1funcs.o`），因为 Linaro 会把路径记录到 ELF 的 .strtab。
+05～20 的中间文件统一放在单层 `obj/` 下。每个对象显式依赖选定的源文件，例如 `obj/bsp_clk.o` 对应 `../common/bsp/clk/basic/bsp_clk.c` 或 `../common/bsp/clk/extended/bsp_clk.c`。同一实验中出现重复对象名时，Make 在编译前报错。编译前执行 `mkdir -p $(@D)`，禁止在 common 中写入对象。用 `-MMD -MP` 和 `-include` 跟踪头文件，规则及实验配置变化触发重编，链接脚本变化触发重链。链接命令显式传对象列表，避免把脚本通过 `$^` 再传一次。clean 只处理本实验生成物。汇编对象保留原路径（05 起的 `obj/start.o` 和 14 起的 `obj/lib1funcs.o`），因为 Linaro 会把路径记录到 ELF 的 .strtab。
 
 ## 5. 验证与回退
 
-**最终实测**在独立的干净副本中，以 `b3ad71b98` 为基线，分别对目录迁移和提取公共构建规则后的版本执行 `make -j4`。04～12 使用系统 ARM GCC 13，13～20 使用 Linaro 4.9.4。原版 13 预建 obj，整合版所有实验均自动建目录。
+**目录简化复测**以 `a85014930` 为对照，移动 16 个 main.c 和 27 份教学文档后，在干净副本中构建 17 个实验。每个实验只生成一层 obj 目录，51 对 BIN、ELF、DIS 文件逐字节一致，`make -q` 和 `make clean` 检查通过。
+
+**公共目录整合实测**在独立的干净副本中，以 `b3ad71b98` 为基线，分别对目录迁移和提取公共构建规则后的版本执行 `make -j4`。04～12 使用系统 ARM GCC 13，13～20 使用 Linaro 4.9.4。原版 13 预建 obj，整合版所有实验均自动建目录。
 
 - 17 个实验全部构建成功。最终版与原版的 BIN、ELF、DIS 共 51 对文件逐字节一致。另核对了 ELF 头、段表、入口、main、BSS 边界及存在时的 system_irqhandler。
 - 按迁移清单核对 SHA-256，除统一的启动和链接文件外，所有 C 源码、头文件和汇编内容不变。
