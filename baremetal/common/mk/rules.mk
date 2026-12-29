@@ -44,6 +44,6 @@ $(OBJS):
 	$(CC) $(CFLAGS) $(ARCH_FLAGS) $(INCLUDE) $(ASM_FLAGS) -MMD -MP -c -o $@ $<
 
 clean:
-	$(RM) $(OBJS) $(DEPS) $(LDSCRIPT) $(TARGET).elf $(TARGET).dis $(TARGET).bin load.imx
+	$(RM) $(OBJS) $(DEPS) $(LDSCRIPT) ./*.elf ./*.dis $(TARGET).bin load.imx
 
 -include $(DEPS)
