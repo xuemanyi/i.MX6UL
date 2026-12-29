@@ -23,6 +23,7 @@ make -C 05-led-bsp clean
 ```
 
 `make clean` 会清除当前实验根目录下的 `*.elf`、`*.dis` 和 `load.imx`，包括旧目标名留下的文件。需要保留的文件请先移出实验目录。
+清理时会删除 `obj/` 下的 `*.o`、`*.d` 和生成的 `imx6ul.lds`，随后移除空的 `obj/`。若目录中还有其他文件，则保留目录和这些文件。
 
 04～12 使用 PATH 中的 `arm-linux-gnueabihf-` 工具链。13～20 默认使用 Linaro GCC 4.9.4，安装路径见 [toolchain.mk](mk/toolchain.mk)。
 

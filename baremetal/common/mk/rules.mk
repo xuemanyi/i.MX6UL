@@ -44,6 +44,9 @@ $(OBJS):
 	$(CC) $(CFLAGS) $(ARCH_FLAGS) $(INCLUDE) $(ASM_FLAGS) -MMD -MP -c -o $@ $<
 
 clean:
-	$(RM) $(OBJS) $(DEPS) $(LDSCRIPT) ./*.elf ./*.dis $(TARGET).bin load.imx
+	$(RM) $(filter-out obj/%,$(OBJS) $(DEPS)) ./*.elf ./*.dis $(TARGET).bin load.imx
+	@if test -d obj && ! test -L obj; then \
+		$(RM) obj/*.o obj/*.d $(LDSCRIPT) && rmdir --ignore-fail-on-non-empty obj; \
+	fi
 
 -include $(DEPS)
