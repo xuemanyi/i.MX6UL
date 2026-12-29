@@ -24,7 +24,7 @@ make -C 05-led-bsp clean
 
 ## 实验配置
 
-在各实验的 Makefile 中，`MODULES` 按链接顺序列出相对于 `bsp/` 的模块目录。例如 [05-led-bsp](../05-led-bsp/Makefile) 选择 `clk/basic led delay/basic`。
+在各实验的 Makefile 中，`MODULES` 按链接顺序列出相对于 [common/bsp/](bsp/) 的模块目录。实验目录下无需创建 `bsp/`。例如 [05-led-bsp](../05-led-bsp/Makefile) 选择 `clk/basic led delay/basic`，其中延时驱动来自 [common/bsp/delay/basic/](bsp/delay/basic/)。12～20 使用 [delay/extended/](bsp/delay/extended/)。
 
 `STARTUP_STAGE` 同时控制启动汇编和链接脚本。04 取 `4`，05～08 取 `5`，09～20 取 `9`。阶段 `9` 需要在 `MODULES` 中加入 `int`，由它提供 IRQ 分发函数 `system_irqhandler`。
 

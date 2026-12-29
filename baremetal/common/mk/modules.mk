@@ -12,24 +12,25 @@ else
 $(error Invalid STARTUP_STAGE: $(STARTUP_STAGE))
 endif
 
-# 仅扫描显式选定的目录，保留清单顺序，目录写错时直接报错。
-module_sources = $(or $(wildcard $(COMMON)/$(1)/*.c),$(error No C sources in $(1)))
-BSPDIRS := $(addprefix bsp/,$(MODULES))
+# MODULES 相对于公共 BSP 根目录，源码和头文件共用同一组有序路径。
+BSP_ROOT := $(COMMON)/bsp
+BSPDIRS := $(addprefix $(BSP_ROOT)/,$(MODULES))
+module_sources = $(or $(wildcard $(1)/*.c),$(error No C sources in $(1)))
 BSP_C := $(foreach dir,$(BSPDIRS),$(call module_sources,$(dir)))
 
 ifeq ($(USE_STDIO),yes)
 INCDIRS += stdio/include
-STDIO_C := $(call module_sources,stdio/lib)
+STDIO_C := $(call module_sources,$(COMMON)/stdio/lib)
 STDIO_ASM := obj/lib1funcs.o
 endif
-INCDIRS += $(BSPDIRS)
+INCDIRS := $(addprefix $(COMMON)/,$(INCDIRS)) $(BSPDIRS)
 ifneq ($(filter lcd,$(MODULES)),)
 ifneq ($(words $(filter inc15 inc16,$(LCD_HEADERS))),1)
 $(error Select inc15 or inc16 for LCD_HEADERS)
 endif
-INCDIRS += bsp/lcd/$(LCD_HEADERS)
+INCDIRS += $(BSP_ROOT)/lcd/$(LCD_HEADERS)
 endif
-INCLUDE := $(addprefix -I$(COMMON)/,$(INCDIRS))
+INCLUDE := $(addprefix -I,$(INCDIRS))
 
 # 04 按对象名链接。Linaro 将汇编对象路径写入 ELF，保留原路径。
 ifeq ($(STARTUP_STAGE),4)
