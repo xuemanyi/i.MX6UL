@@ -1,6 +1,6 @@
 # i.MX6UL 裸机实验公共目录
 
-`common/` 为 04～20 号实验提供共享源码和构建规则。各实验将 `main.c`、Makefile 和教学文档直接放在实验根目录，通过 `include ../common/mk/rules.mk` 引入公共规则。单独复制实验时，请将 `common/` 一起复制到实验目录的同级位置。
+`common/` 为 04～20 号实验提供共享源码和构建规则。各实验将 `main.c` 和 Makefile 直接放在实验根目录，通过 `include ../common/mk/rules.mk` 引入公共规则。单独复制实验时，请将 `common/` 一起复制到实验目录的同级位置。
 
 | 路径 | 用途 |
 | --- | --- |
@@ -10,6 +10,8 @@
 | `bsp/` | 时钟、GPIO、定时器、串口、LCD 等板级驱动 |
 | `stdio/` | 裸机环境下的格式化输出、字符串处理等函数 |
 | `mk/` | 配置交叉工具链、选择模块并执行编译和链接 |
+
+05～20 的教学文档与对应源码放在同一目录。例如 LED 文档位于 [bsp/led/](bsp/led/)，启动和链接文档分别见 [start.S.md](startup/start.S.md) 和 [imx6ul.lds.md](ld/imx6ul.lds.md)。
 
 ## 构建示例
 
