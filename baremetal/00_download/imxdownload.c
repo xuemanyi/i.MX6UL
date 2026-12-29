@@ -1,7 +1,6 @@
 /*
  * i.MX6UL 裸机镜像封装与 SD 卡写入工具
  *
- * 原版 imxdownload 署名 zuozhongkai（V1.0，2018-08-09）。
  * 当前版本作者：snowclad。
  */
 #include <stdio.h>
