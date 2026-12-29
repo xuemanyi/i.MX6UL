@@ -9,7 +9,6 @@
 | 项目 | 内容 |
 | --- | --- |
 | 源文件 | `imxdownload.c` |
-| 源文件行数 | 126 行 |
 | 语言 | C |
 | 文件内函数 | `message_print`、`main` |
 | 文件内静态函数 | 无 |
@@ -253,10 +252,10 @@ void message_print(void);
 
 #### 10.1.8 执行流程
 
-1. 打印 `I.MX6UL bin download software`。
-2. 打印作者 `zuozhongkai`。
-3. 打印日期 `2018/8/9`。
-4. 打印版本 `V1.0`。
+1. 打印 `i.MX6UL Image Download Tool`。
+2. 打印作者 `snowclad`。
+3. 打印日期 `2026-12-29`。
+4. 打印版本 `V1.1`。
 5. 返回调用者。
 
 #### 10.1.9 Mermaid 流程图

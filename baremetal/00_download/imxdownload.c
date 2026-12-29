@@ -1,13 +1,21 @@
+/*
+ * i.MX6UL 裸机镜像封装与 SD 卡写入工具
+ *
+ * 原版 imxdownload 署名 zuozhongkai（V1.0，2018-08-09）。
+ * 当前版本作者：snowclad。
+ */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #define SHELLCMD_LEN 200
+/* 裸机程序在 load.imx 内的字节偏移，不含 dd 跳过的介质空间。 */
 #define BIN_OFFSET   3072
 
 /*
- * Recovered from the imxdownload ELF .rodata section.  The first 1 KiB is
- * the i.MX6UL IVT/DCD header; the remaining space before BIN_OFFSET is zero.
+ * 从原版 imxdownload ELF 的 .rodata 节恢复的启动头，包含 IVT、
+ * Boot Data 和 DCD。直接复制表的内存表示，依赖宿主机使用
+ * 32 位小端 int，此时 256 个表项共占 1 KiB。
  */
 const int imx6_ivtdcd_table[256] = {
     0x402000d1, 0x87800000, 0x00000000, 0x877ff42c, 0x877ff420, 0x877ff400, 0x00000000, 0x00000000,
@@ -44,14 +52,30 @@ const int imx6_ivtdcd_table[256] = {
     0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
 };
 
+/**
+ * message_print() - 向标准输出打印工具名称、作者、日期和版本
+ *
+ * 在参数检查前调用，保留原工具的 CRLF 行尾。
+ */
 void message_print(void)
 {
-    printf("I.MX6UL bin download software\r\n");
-    printf("Edit by:zuozhongkai\r\n");
-    printf("Date:2018/8/9\r\n");
-    printf("Version:V1.0\r\n");
+	printf("i.MX6UL Image Download Tool\r\n");
+	printf("Author: snowclad\r\n");
+	printf("Date: 2026-12-29\r\n");
+	printf("Version: V1.1\r\n");
 }
 
+/**
+ * main() - 封装裸机程序并调用 dd 写入目标设备
+ * @argc: 参数总数，含程序名，要求为 3
+ * @argv: argv[1] 为输入 BIN 路径，argv[2] 为目标设备路径
+ *
+ * 在当前工作目录重新生成 load.imx。目标路径直接拼入 shell 命令，
+ * 调用前须核对设备，且只能使用可信、无需 shell 转义的路径。
+ *
+ * Return: 已检测到的参数、文件或内存分配错误返回 -1。执行到末尾
+ * 返回 0，未检查 system() 的返回值，无法据此判断烧写是否成功。
+ */
 int main(int argc, char *argv[])
 {
     FILE *fp;
@@ -86,11 +110,13 @@ int main(int argc, char *argv[])
         return -1;
     }
 
+    /* 先清零整个镜像，使启动头与偏移 0xC00 处的程序之间保持零填充。 */
     memset(buf, 0, filelen + BIN_OFFSET);
     fread(buf + BIN_OFFSET, 1, filelen, fp);
     fclose(fp);
     memcpy(buf, imx6_ivtdcd_table, sizeof(imx6_ivtdcd_table));
 
+    /* 固定使用当前目录的 load.imx，旧的同名文件或目录会被删除。 */
     printf("Delete Old load.imx\r\n");
     system("rm -rf load.imx");
     printf("Create New load.imx\r\n");
@@ -114,6 +140,10 @@ int main(int argc, char *argv[])
     free(buf);
     fclose(fp);
 
+    /*
+     * dd 跳过两个 512 字节块，启动头位于介质偏移 0x400，
+     * 裸机程序从 0x400 + BIN_OFFSET，即 0x1000 处开始。
+     */
     cmdbuf = malloc(SHELLCMD_LEN);
     sprintf((char *)cmdbuf,
             "sudo dd iflag=dsync oflag=dsync if=load.imx of=%s bs=512 seek=2",
